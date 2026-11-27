@@ -1,0 +1,31 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: smartparking-postgres
+    environment:
+      POSTGRES_DB: smartparking
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "123456789"
+    ports:
+      - "5433:5432"   # 5432 is taken by a native PostgreSQL service on this machine
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d smartparking"]
+      interval: 5s
+      retries: 10
+  app:
+    build: .
+    container_name: smartparking-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/smartparking
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: "123456789"
+    ports:
+      - "${APP_PORT:-9191}:9191"
+
+volumes:
+  pgdata:
